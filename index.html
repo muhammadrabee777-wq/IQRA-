@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2C0E18">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Still">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="still-app-icon-192.png">
+  <link rel="apple-touch-icon" href="still-app-icon-192.png">
+  <title>Still — a quiet reader</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #2C0E18;
+      --ink: #F3E5D8;
+      --muted: #C5A9A0;
+      --accent: #D7A77B;
+      --surface: rgba(243, 229, 216, .075);
+      --surface-strong: rgba(243, 229, 216, .13);
+      --line: rgba(243, 229, 216, .14);
+      --shadow: 0 18px 50px rgba(0, 0, 0, .28);
+      --reader-size: 21px;
+      --reader-width: 760px;
+      --progress: #D7A77B;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      min-height: 100%;
+      background: var(--paper);
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Lora", Georgia, serif;
+      transition: background-color .35s ease, color .35s ease;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .progress-track {
+      position: fixed;
+      z-index: 20;
+      inset: 0 0 auto;
+      height: 3px;
+      background: rgba(0, 0, 0, .14);
+      pointer-events: none;
+    }
+
+    .progress-fill {
+      width: 0;
+      height: 100%;
+      background: var(--progress);
+      opacity: .8;
+      transition: width .12s linear, background-color .35s ease;
+    }
+
+    .landing {
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 40px 22px;
+      background:
+        radial-gradient(ellipse at 50% 35%, rgba(119, 53, 65, .25), transparent 58%),
+        var(--paper);
+    }
+    .landing[hidden] { display: none; }
+
+    .welcome {
+      width: min(100%, 560px);
+      text-align: center;
+      animation: arrive .7s ease both;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 22px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      color: var(--accent);
+    }
+
+    .brand-mark svg { width: 19px; height: 19px; }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font: 600 10px/1.4 "Lora", Georgia, serif;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(42px, 9vw, 66px);
+      font-weight: 400;
+      letter-spacing: -.055em;
+      line-height: 1;
+    }
+
+    .intro {
+      max-width: 390px;
+      margin: 18px auto 34px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.8;
+    }
+
+    .dropzone {
+      position: relative;
+      display: flex;
+      min-height: 190px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 28px;
+      border: 1px dashed rgba(243, 229, 216, .28);
+      border-radius: 18px;
+      background: rgba(243, 229, 216, .035);
+      cursor: pointer;
+      transition: border-color .2s ease, background .2s ease, transform .2s ease;
+    }
+
+    .dropzone:hover, .dropzone.drag-over {
+      border-color: var(--accent);
+      background: var(--surface);
+      transform: translateY(-2px);
+    }
+
+    .upload-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+    }
+
+    .upload-icon svg { width: 26px; height: 26px; }
+    .drop-title { font-size: 16px; }
+    .drop-hint { color: var(--muted); font: 12px/1.5 "Lora", Georgia, serif; }
+    .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+
+    .format-note {
+      margin: 18px 0 0;
+      color: var(--muted);
+      font: 11px/1.6 "Lora", Georgia, serif;
+      letter-spacing: .04em;
+    }
+
+    .status {
+      min-height: 23px;
+      margin-top: 15px;
+      color: var(--muted);
+      font: 12px/1.5 "Lora", Georgia, serif;
+    }
+    .status.error { color: #E7A09A; }
+
+
+    .reader-shell { display: none; min-height: 100vh; padding-bottom: 90px; }
+    .reader-shell.visible { display: block; animation: arrive .45s ease both; }
+
+    .reader-header {
+      position: sticky;
+      z-index: 5;
+      top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 58px;
+      padding: 10px max(22px, calc((100vw - var(--reader-width)) / 2));
+      border-bottom: 1px solid transparent;
+      background: color-mix(in srgb, var(--paper) 88%, transparent);
+      backdrop-filter: blur(14px);
+      transition: background-color .35s ease, border-color .35s ease;
+    }
+
+    .reader-header.scrolled { border-color: var(--line); }
+    .file-label {
+      overflow: hidden;
+      color: var(--muted);
+      font: 12px/1.4 "Lora", Georgia, serif;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .header-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; }
+    .reading-position { color: var(--muted); font: 11px/1 "Lora", Georgia, serif; }
+    .text-button {
+      padding: 7px 0;
+      border: 0;
+      background: none;
+      color: var(--ink);
+      cursor: pointer;
+      font: 12px/1 "Lora", Georgia, serif;
+      opacity: .72;
+    }
+    .text-button:hover { opacity: 1; }
+
+    .document {
+      width: min(var(--reader-width), 100%);
+      margin: 0 auto;
+      padding: clamp(42px, 8vh, 82px) 28px 100px;
+      font-size: var(--reader-size);
+      line-height: 1.9;
+      overflow-wrap: anywhere;
+      transition: font-size .2s ease;
+    }
+
+    .document.pdf-document {
+      width: min(960px, 100%);
+      direction: ltr;
+      text-align: initial;
+    }
+    .pdf-page-wrap {
+      width: 100%;
+      margin: 0 auto 24px;
+      box-shadow: var(--shadow);
+      background: #fff;
+      line-height: 0;
+    }
+    .pdf-page-wrap canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #fff;
+    }
+
+    .document p, .document h1, .document h2, .document h3, .document h4,
+    .document h5, .document h6, .document li, .document blockquote, .document pre {
+      margin: 0 0 1.12em;
+      font-size: inherit;
+      line-height: inherit;
+    }
+    .document h1, .document h2, .document h3, .document h4, .document h5, .document h6 {
+      margin-top: 1.9em;
+      color: var(--accent);
+      font-weight: 500;
+      line-height: 1.45;
+    }
+    .document h1 { font-size: 1.55em; }
+    .document h2 { font-size: 1.3em; }
+    .document h3, .document h4, .document h5, .document h6 { font-size: 1.12em; }
+    .document blockquote {
+      margin-left: 0;
+      padding-inline-start: 1.1em;
+      border-inline-start: 2px solid var(--accent);
+      color: var(--muted);
+    }
+    .document ul, .document ol { padding-inline-start: 1.5em; }
+    .document pre {
+      white-space: pre-wrap;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: .82em;
+    }
+    .document a { color: var(--accent); }
+    .document img, .document table { max-width: 100%; }
+    .document[lang="ar"], .document .arabic { font-family: "Amiri", Georgia, serif; }
+    .document :lang(ar) { font-family: "Amiri", Georgia, serif; }
+    .document .arabic,
+    .document [dir="rtl"] {
+      font-family: "Amiri", Georgia, serif;
+      font-feature-settings: "liga" 1, "calt" 1, "kern" 1;
+      text-rendering: optimizeLegibility;
+      word-break: normal;
+      line-break: strict;
+    }
+
+    .empty-document {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      color: var(--muted);
+      font-size: 15px;
+      text-align: center;
+    }
+
+    .fab {
+      position: fixed;
+      z-index: 12;
+      right: max(22px, env(safe-area-inset-right));
+      bottom: max(22px, env(safe-area-inset-bottom));
+      width: 50px;
+      height: 50px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--paper) 70%, transparent);
+      color: var(--ink);
+      cursor: pointer;
+      opacity: .48;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      transition: opacity .2s ease, transform .25s ease, background-color .35s ease;
+    }
+    .fab:hover, .fab[aria-expanded="true"] { opacity: .95; }
+    .fab[aria-expanded="true"] { transform: rotate(45deg); }
+    .fab svg { width: 19px; height: 19px; }
+
+    .dock {
+      position: fixed;
+      z-index: 11;
+      right: max(22px, env(safe-area-inset-right));
+      bottom: calc(max(22px, env(safe-area-inset-bottom)) + 62px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+      padding: 17px 12px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: color-mix(in srgb, var(--paper) 82%, transparent);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px) scale(.96);
+      transform-origin: bottom right;
+      backdrop-filter: blur(18px);
+      transition: opacity .2s ease, transform .2s ease, background-color .35s ease;
+    }
+    .dock.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+    .dock-divider { width: 26px; height: 1px; background: var(--line); }
+
+    .theme-list { display: flex; flex-direction: column; gap: 13px; }
+    .theme-swatch {
+      position: relative;
+      isolation: isolate;
+      width: 27px;
+      height: 27px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, .28), inset 0 -1px 1px rgba(255, 255, 255, .12);
+      transition: transform .32s cubic-bezier(0.25, 1, 0.5, 1), box-shadow .32s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+    .theme-swatch::before, .theme-swatch::after {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      content: "";
+      pointer-events: none;
+    }
+    .theme-swatch::before {
+      z-index: 1;
+      background: linear-gradient(145deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .02) 42%, transparent 68%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+    }
+    .theme-swatch::after {
+      inset: -4px;
+      border: 1px solid var(--accent);
+      opacity: 0;
+      box-shadow: 0 0 9px color-mix(in srgb, var(--accent) 45%, transparent);
+      transition: opacity .32s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+    .theme-swatch:hover { transform: scale(1.1); }
+    .theme-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--paper), inset 0 1px 2px rgba(0, 0, 0, .28), inset 0 -1px 1px rgba(255, 255, 255, .12); }
+    .theme-swatch[aria-pressed="true"]::after { opacity: 1; }
+    .theme-swatch[data-theme="burgundy"] { background: linear-gradient(135deg, #2C0E18 0 38%, #A86C69 45% 55%, #F3E5D8 62% 100%); }
+    .theme-swatch[data-theme="emerald"] { background: linear-gradient(135deg, #11221B 0 38%, #769689 45% 55%, #E2ECE6 62% 100%); }
+    .theme-swatch[data-theme="navy"] { background: linear-gradient(135deg, #0F172A 0 38%, #707E9B 45% 55%, #E2E8F0 62% 100%); }
+
+    .dock-button {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      opacity: .82;
+      transition: opacity .18s ease, background .18s ease, transform .18s ease;
+    }
+    .dock-button:hover { background: var(--surface-strong); opacity: 1; transform: scale(1.05); }
+    .dock-button svg { width: 19px; height: 19px; }
+
+    .toast {
+      position: fixed;
+      z-index: 15;
+      left: 50%;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      max-width: calc(100vw - 32px);
+      padding: 10px 15px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--paper) 88%, transparent);
+      color: var(--ink);
+      font: 12px/1.4 "Lora", Georgia, serif;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 8px);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+    .install-banner {
+      position: fixed;
+      z-index: 30;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      width: min(520px, calc(100% - 24px));
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(44, 14, 24, .96);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 18px);
+      transition: opacity .25s ease, transform .25s ease;
+    }
+    .install-banner.visible { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+    .install-banner[hidden] { display: none; }
+    .install-icon { width: 54px; height: 54px; border-radius: 13px; object-fit: cover; box-shadow: 0 5px 16px rgba(0,0,0,.22); }
+    .install-copy { min-width: 0; }
+    .install-copy strong { display: block; font-size: 14px; line-height: 1.2; }
+    .install-copy span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.35; }
+    .install-actions { display: flex; align-items: center; gap: 6px; }
+    .install-button, .install-close {
+      border: 0; cursor: pointer;
+    }
+    .install-button {
+      border-radius: 10px;
+      padding: 9px 11px;
+      background: var(--accent);
+      color: #2C0E18;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .install-close {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1;
+    }
+    @media (max-width: 560px) {
+      .install-banner { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 9px; }
+      .install-icon { width: 46px; height: 46px; border-radius: 11px; }
+      .install-button { padding: 8px 9px; }
+    }
+
+    body[data-theme="emerald"] {
+      color-scheme: dark; --paper: #11221B; --ink: #E2ECE6; --muted: #A8BDB1;
+      --accent: #A8C6A7; --surface: rgba(226, 236, 230, .07); --surface-strong: rgba(226, 236, 230, .12);
+      --line: rgba(226, 236, 230, .14); --progress: #A8C6A7;
+    }
+    body[data-theme="navy"] {
+      color-scheme: dark; --paper: #0F172A; --ink: #E2E8F0; --muted: #A9B4C7;
+      --accent: #A9BDD9; --surface: rgba(226, 232, 240, .07); --surface-strong: rgba(226, 232, 240, .12);
+      --line: rgba(226, 232, 240, .14); --progress: #A9BDD9;
+    }
+
+    @keyframes arrive {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 560px) {
+      .landing { padding: 32px 20px; }
+      .intro { margin-bottom: 28px; font-size: 14px; }
+      .dropzone { min-height: 170px; }
+      .reader-header { min-height: 54px; padding: 8px 18px; }
+      .document { padding: 38px 23px 86px; line-height: 1.85; }
+      .reading-position { display: none; }
+      .fab { width: 48px; height: 48px; }
+      .dock { right: 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+  <!-- Cloudflare Web Analytics -->
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "830f044d99df4abbb4a1b768de84b749"}'></script>
+  <!-- End Cloudflare Web Analytics -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-WWR0QC3ZK5"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){window.dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-WWR0QC3ZK5');
+  </script>
+</head>
+<body data-theme="burgundy">
+  <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+
+  <main>
+    <section class="landing" id="landing" aria-labelledby="welcomeTitle">
+      <div class="welcome">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 5.5c2.6-.9 4.9-.5 7 1.1v12c-2.1-1.6-4.4-2-7-1.1z"></path>
+            <path d="M19 5.5c-2.6-.9-4.9-.5-7 1.1v12c2.1-1.6 4.4-2 7-1.1z"></path>
+          </svg>
+        </div>
+        <p class="eyebrow">A quiet place to read</p>
+        <h1 id="welcomeTitle">Still.</h1>
+        <p class="intro">Bring a book or document. Leave the noise behind.</p>
+
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <span class="upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4m0 0L8 8m4-4 4 4"></path><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"></path>
+            </svg>
+          </span>
+          <span class="drop-title">Choose a book to begin</span>
+          <span class="drop-hint">or drop a file anywhere in this area</span>
+          <input class="file-input" id="fileInput" type="file" accept=".txt,.pdf,.docx,.epub,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/epub+zip">
+        </label>
+        <p class="format-note">TXT · PDF · DOCX · EPUB</p>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="reader-shell" id="readerShell" aria-label="Reading view">
+      <header class="reader-header" id="readerHeader">
+        <div class="file-label" id="fileLabel"></div>
+        <div class="header-actions">
+          <span class="reading-position" id="readingPosition">0%</span>
+          <button class="text-button" type="button" id="headerNewFile">Open another</button>
+        </div>
+      </header>
+      <article class="document" id="document" aria-live="polite"></article>
+    </section>
+  </main>
+
+  <aside class="dock" id="dock" aria-label="Reader controls" aria-hidden="true">
+    <div class="theme-list" role="group" aria-label="Color theme">
+      <button class="theme-swatch" type="button" data-theme="burgundy" aria-label="Burgundy Night" aria-pressed="true"></button>
+      <button class="theme-swatch" type="button" data-theme="emerald" aria-label="Emerald Forest" aria-pressed="false"></button>
+      <button class="theme-swatch" type="button" data-theme="navy" aria-label="Midnight Navy" aria-pressed="false"></button>
+    </div>
+    <div class="dock-divider" aria-hidden="true"></div>
+    <button class="dock-button" id="dockNewFile" type="button" aria-label="Open a new file" title="Open a new file">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"></path>
+      </svg>
+    </button>
+  </aside>
+
+  <aside class="install-banner" id="installBanner" aria-label="Install Still" role="dialog" aria-live="polite" hidden>
+    <img class="install-icon" src="still-app-icon-192.png" alt="" width="54" height="54">
+    <div class="install-copy">
+      <strong>إضافة Still إلى الشاشة الرئيسية</strong>
+      <span>قِراءة هادئة أسرع ومن دون إعلانات المتصفح</span>
+    </div>
+    <div class="install-actions">
+      <button class="install-button" id="installButton" type="button">تثبيت</button>
+      <button class="install-close" id="installClose" type="button" aria-label="إغلاق">×</button>
+    </div>
+  </aside>
+
+  <button class="fab" id="dockToggle" type="button" aria-label="Open reader controls" aria-expanded="false" aria-controls="dock">
+    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <rect x="2" y="2" width="6" height="6" rx="1.2"></rect>
+      <rect x="12" y="2" width="6" height="6" rx="1.2"></rect>
+      <rect x="2" y="12" width="6" height="6" rx="1.2"></rect>
+      <rect x="12" y="12" width="6" height="6" rx="1.2"></rect>
+    </svg>
+  </button>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    window.STILL_ANALYTICS = {
+      enabled: false,
+      domain: "",
+      scriptUrl: "https://plausible.io/js/script.js",
+      dashboardUrl: ""
+    };
+  </script>
+  <script>
+    (function () {
+      "use strict";
+
+      var fileInput = document.getElementById("fileInput");
+      var dropzone = document.getElementById("dropzone");
+      var status = document.getElementById("status");
+      var landing = document.getElementById("landing");
+      var readerShell = document.getElementById("readerShell");
+      var documentView = document.getElementById("document");
+      var fileLabel = document.getElementById("fileLabel");
+      var progressFill = document.getElementById("progressFill");
+      var readingPosition = document.getElementById("readingPosition");
+      var readerHeader = document.getElementById("readerHeader");
+      var dock = document.getElementById("dock");
+      var dockToggle = document.getElementById("dockToggle");
+      var toast = document.getElementById("toast");
+      var toastTimer;
+      var installBanner = document.getElementById("installBanner");
+      var installButton = document.getElementById("installButton");
+      var installClose = document.getElementById("installClose");
+      var installPrompt = null;
+      var installDismissed = false;
+      var allowedExtensions = ["txt", "pdf", "docx", "epub"];
+      var blockTags = "p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,dt,dd,figcaption,td,th";
+      var analytics = window.STILL_ANALYTICS || {};
+
+      function trackAnalyticsEvent(name, props) {
+        if (!analytics.enabled || typeof window.plausible !== "function") return;
+        try {
+          window.plausible(name, props ? { props: props } : undefined);
+        } catch (error) {}
+      }
+
+      function initAnalytics() {
+        if (!analytics.enabled || !analytics.domain) return;
+
+        var script = document.createElement("script");
+        script.defer = true;
+        script.dataset.domain = analytics.domain;
+        script.src = analytics.scriptUrl || "https://plausible.io/js/script.js";
+        document.head.appendChild(script);
+      }
+
+      function isMobileDevice() {
+        return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+      }
+
+      function isInstalledApp() {
+        return window.matchMedia("(display-mode: standalone)").matches ||
+          window.navigator.standalone === true;
+      }
+
+      function showInstallBanner() {
+        if (!landing || landing.hidden || !isMobileDevice() || isInstalledApp() ||
+            installDismissed || readerShell.classList.contains("visible")) return;
+        try {
+          if (sessionStorage.getItem("still-install-dismissed") === "1") return;
+        } catch (error) {}
+        installBanner.hidden = false;
+        requestAnimationFrame(function () {
+          installBanner.classList.add("visible");
+        });
+      }
+
+      function hideInstallBanner() {
+        installBanner.classList.remove("visible");
+        window.setTimeout(function () {
+          installBanner.hidden = true;
+        }, 250);
+      }
+
+      function savedValue(key, fallback) {
+        try {
+          var value = localStorage.getItem(key);
+          return value === null ? fallback : value;
+        } catch (error) {
+          return fallback;
+        }
+      }
+
+      function saveValue(key, value) {
+        try {
+          localStorage.setItem(key, value);
+        } catch (error) {
+          showToast("Your browser could not save this preference.");
+        }
+      }
+
+      function applyTheme(theme) {
+        var validThemes = ["burgundy", "emerald", "navy"];
+        if (validThemes.indexOf(theme) === -1) theme = "burgundy";
+        document.body.setAttribute("data-theme", theme);
+        document.querySelectorAll(".theme-swatch").forEach(function (button) {
+          button.setAttribute("aria-pressed", button.getAttribute("data-theme") === theme ? "true" : "false");
+        });
+        var colors = { burgundy: "#2C0E18", emerald: "#11221B", navy: "#0F172A" };
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", colors[theme]);
+        saveValue("still-theme", theme);
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("visible");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () { toast.classList.remove("visible"); }, 2600);
+      }
+
+      function setStatus(message, isError) {
+        status.textContent = message || "";
+        status.classList.toggle("error", Boolean(isError));
+      }
+
+      function openPicker() {
+        fileInput.value = "";
+        fileInput.click();
+      }
+
+      function showReader(file, blocks) {
+        hideInstallBanner();
+        documentView.replaceChildren();
+        documentView.dir = "auto";
+        documentView.classList.remove("pdf-document");
+        if (!blocks.length) {
+          var empty = document.createElement("p");
+          empty.className = "empty-document";
+          empty.textContent = "This file did not contain readable text.";
+          documentView.appendChild(empty);
+        } else {
+          blocks.forEach(function (block) {
+            var element = document.createElement(block.tag || "p");
+            element.dir = "auto";
+            element.style.unicodeBidi = "plaintext";
+            if (block.lang) element.lang = block.lang;
+            element.textContent = block.text;
+            if (/[\u0590-\u08FF]/.test(block.text)) element.classList.add("arabic");
+            documentView.appendChild(element);
+          });
+        }
+        fileLabel.textContent = file.name;
+        fileLabel.title = file.name;
+        landing.hidden = true;
+        readerShell.classList.add("visible");
+        updateProgress();
+        window.scrollTo({ top: 0, behavior: "auto" });
+        updateProgress();
+        trackAnalyticsEvent("Reading started", { format: file.name.split(".").pop().toLowerCase() });
+      }
+
+      function plainTextBlocks(text) {
+        return cleanText(text).replace(/\r\n?/g, "\n").split(/\n+/).map(function (line) {
+          return line.trim();
+        }).filter(Boolean).map(function (line) {
+          return { tag: "p", text: line };
+        });
+      }
+
+      function cleanText(text) {
+        var cleaned = String(text)
+          .replace(/\uFEFF/g, "")
+          .replace(/\uFFFD/g, "")
+          .replace(/[\u0001-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+          .replace(/[ \t]{2,}/g, " ")
+          .replace(/ \n/g, "\n")
+          .replace(/[ \t]+\n/g, "\n")
+          .replace(/\n[ \t]+/g, "\n");
+        if (typeof cleaned.normalize === "function") cleaned = cleaned.normalize("NFKC");
+        cleaned = cleaned
+          .replace(/\u06CC/g, "\u064A")
+          .replace(/\u06C0/g, "\u0647")
+          .replace(/\u06BE/g, "\u0647")
+          .replace(/\u06A9/g, "\u0643")
+          .replace(/\u06C1/g, "\u0647")
+          .replace(/\u06D2/g, "\u064A");
+        cleaned = cleaned
+          .replace(/\s+([ًٌٍَُِّْ])/g, "$1")
+          .replace(/([ًٌٍَُِّْ])([^\s])/g, "$1 $2")
+          .replace(/\s+([،؛؟,!.])/g, "$1");
+        return cleaned;
+      }
+
+      function safeBlocksFromHtml(html) {
+        var parsed = new DOMParser().parseFromString(html, "text/html");
+        var nodes = Array.prototype.slice.call(parsed.body.querySelectorAll(blockTags));
+        var blocks = nodes.map(function (node) {
+          var clone = node.cloneNode(true);
+          clone.querySelectorAll(blockTags).forEach(function (nested) { nested.remove(); });
+          return { tag: node.tagName.toLowerCase(), text: cleanText((clone.innerText || clone.textContent || "").replace(/\s+/g, " ").trim()) };
+        }).filter(function (block) { return block.text.length > 0; });
+        if (!blocks.length) return plainTextBlocks(parsed.body.innerText || parsed.body.textContent || "");
+        return blocks;
+      }
+
+      function extractPdfLines(items) {
+        var usable = items.filter(function (item) {
+          return item && typeof item.str === "string" && item.str.length > 0;
+        }).map(function (item) {
+          return {
+            text: cleanText(item.str),
+            x: item.transform ? item.transform[4] : 0,
+            y: item.transform ? item.transform[5] : 0,
+            width: item.width || 0,
+            height: item.transform ? Math.abs(item.transform[0]) : 10,
+            dir: item.dir || "ltr",
+            hasEOL: Boolean(item.hasEOL)
+          };
+        });
+
+        var lines = [];
+        usable.forEach(function (item) {
+          var line = lines[lines.length - 1];
+          var tolerance = Math.max(4, item.height * .45);
+          if (!line || Math.abs(line.y - item.y) > tolerance || line.forceBreak) {
+            line = { y: item.y, items: [], forceBreak: false };
+            lines.push(line);
+          }
+          line.items.push(item);
+          if (item.hasEOL) line.forceBreak = true;
+        });
+
+        return lines.map(function (line) {
+          var arabicChars = 0;
+          var latinChars = 0;
+          line.items.forEach(function (item) {
+            arabicChars += (item.text.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) || []).length;
+            latinChars += (item.text.match(/[A-Za-z]/g) || []).length;
+          });
+          if (arabicChars > 0 && latinChars === 0) {
+            var rtlText = cleanText(
+              line.items.slice().reverse().map(function (item) { return item.text; }).join("")
+            ).replace(/[ \t]{2,}/g, " ").trim();
+            return rtlText ? { tag: "p", text: rtlText } : null;
+          }
+
+          var text = "";
+          var index = 0;
+          while (index < line.items.length) {
+            var item = line.items[index];
+            if (/^[\s\u00A0]+$/.test(item.text)) {
+              if (text && !/[\s\u00A0]$/.test(text)) text += " ";
+              index += 1;
+              continue;
+            }
+            var arabic = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(item.text);
+
+            if (item.dir === "rtl" || arabic) {
+              var run = [];
+              while (index < line.items.length) {
+                var part = line.items[index];
+                var partArabic = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(part.text);
+                if (part.dir !== "rtl" && !partArabic) break;
+                if (/^\s/.test(part.text) && run.length) {
+                  index += 1;
+                  break;
+                }
+                run.push(part);
+                index += 1;
+              }
+              var runText = run.reverse().map(function (part) { return part.text; }).join("");
+              text += runText;
+            } else {
+              var chunk = item.text.replace(/^\s+/, "");
+              if (text && !/[\s\u00A0]$/.test(text) && !/^[،؛؟,.!?()[\]{}%\-/:]/.test(chunk)) text += " ";
+              text += chunk;
+              index += 1;
+            }
+          }
+          text = cleanText(text).replace(/\s+([،؛؟,.!?])/g, "$1").replace(/[ \t]{2,}/g, " ").trim();
+          return text ? { tag: "p", text: text } : null;
+        }).filter(Boolean);
+      }
+
+      function renderPdfDocument(file, pdf) {
+        var chain = Promise.resolve();
+        for (var pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+          (function (number) {
+            chain = chain.then(function () {
+              setStatus("Rendering " + file.name + " — page " + number + " of " + pdf.numPages + "…", false);
+              return pdf.getPage(number).then(function (page) {
+                var unscaled = page.getViewport({ scale: 1 });
+                var scale = Math.min(2, Math.max(1.35, 960 / unscaled.width));
+                var viewport = page.getViewport({ scale: scale });
+                var canvas = document.createElement("canvas");
+                var context = canvas.getContext("2d", { alpha: false });
+                canvas.width = Math.floor(viewport.width);
+                canvas.height = Math.floor(viewport.height);
+                canvas.setAttribute("aria-label", "Page " + number);
+                var wrapper = document.createElement("div");
+                wrapper.className = "pdf-page-wrap";
+                wrapper.appendChild(canvas);
+                documentView.appendChild(wrapper);
+                return page.render({ canvasContext: context, viewport: viewport, background: "#ffffff" }).promise;
+              });
+            });
+          }(pageNumber));
+        }
+        chain.then(function () {
+          setStatus("", false);
+          updateProgress();
+        }).catch(function (error) {
+          console.error("Could not render the PDF:", error);
+          setStatus("The PDF could not be rendered.", true);
+          showToast("The PDF could not be rendered.");
+        });
+      }
+
+      function parsePdf(file) {
+        if (!window.pdfjsLib) throw new Error("The PDF reader could not be loaded. Check your internet connection and try again.");
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        return file.arrayBuffer().then(function (data) {
+          return window.pdfjsLib.getDocument({
+            data: data,
+            cMapUrl: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/",
+            cMapPacked: true,
+            standardFontDataUrl: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/"
+          }).promise;
+        }).then(function (pdf) {
+          var allBlocks = [];
+          var chain = Promise.resolve();
+          for (var pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+            (function (number) {
+              chain = chain.then(function () {
+                return pdf.getPage(number).then(function (page) {
+                  return page.getTextContent({
+                    normalizeWhitespace: false,
+                    disableCombineTextItems: false
+                  }).then(function (content) {
+                    allBlocks = allBlocks.concat(extractPdfLines(content.items));
+                  });
+                });
+              });
+            }(pageNumber));
+          }
+          return chain.then(function () { return allBlocks; });
+        });
+      }
+
+      function parseDocx(file) {
+        if (!window.mammoth) throw new Error("The DOCX reader could not be loaded. Check your internet connection and try again.");
+        return file.arrayBuffer().then(function (arrayBuffer) {
+          return window.mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
+        }).then(function (result) {
+          return safeBlocksFromHtml(result.value);
+        });
+      }
+
+      function zipPath(base, relative) {
+        var clean = relative.split("#")[0].split("?")[0];
+        try {
+          clean = decodeURIComponent(clean);
+        } catch (error) {
+          throw new Error("This EPUB contains a chapter path that could not be decoded.");
+        }
+        var parts = clean.charAt(0) === "/" ? [] : base.split("/").slice(0, -1);
+        clean.replace(/\\/g, "/").split("/").forEach(function (part) {
+          if (!part || part === ".") return;
+          if (part === "..") parts.pop();
+          else parts.push(part);
+        });
+        return parts.join("/");
+      }
+
+      function parseEpub(file) {
+        if (!window.JSZip) throw new Error("The EPUB reader could not be loaded. Check your internet connection and try again.");
+        return file.arrayBuffer().then(function (buffer) {
+          return window.JSZip.loadAsync(buffer);
+        }).then(function (zip) {
+          var container = zip.file("META-INF/container.xml");
+          if (!container) throw new Error("This EPUB is missing its package information.");
+          return container.async("text").then(function (xml) {
+            var containerDoc = new DOMParser().parseFromString(xml, "application/xml");
+            var rootfile = containerDoc.querySelector("rootfile");
+            if (!rootfile) throw new Error("This EPUB has no readable book package.");
+            var opfPath = rootfile.getAttribute("full-path");
+            var opfEntry = zip.file(opfPath);
+            if (!opfEntry) throw new Error("The EPUB package file could not be found.");
+            return opfEntry.async("text").then(function (opfText) {
+              var opf = new DOMParser().parseFromString(opfText, "application/xml");
+              var manifest = {};
+              opf.querySelectorAll("manifest > item").forEach(function (item) {
+                manifest[item.getAttribute("id")] = item.getAttribute("href");
+              });
+              var spinePaths = Array.prototype.slice.call(opf.querySelectorAll("spine > itemref")).map(function (ref) {
+                var href = manifest[ref.getAttribute("idref")];
+                return href ? zipPath(opfPath, href) : null;
+              }).filter(Boolean);
+              if (!spinePaths.length) throw new Error("This EPUB has no readable chapters.");
+              var blocks = [];
+              var chain = Promise.resolve();
+              spinePaths.forEach(function (path) {
+                chain = chain.then(function () {
+                  var entry = zip.file(path);
+                  if (!entry) return;
+                  return entry.async("text").then(function (chapter) {
+                    blocks = blocks.concat(safeBlocksFromHtml(chapter));
+                  });
+                });
+              });
+              return chain.then(function () { return blocks; });
+            });
+          });
+        });
+      }
+
+      function decodeUtf32(bytes, offset, littleEndian) {
+        var output = "";
+        for (var index = offset; index + 3 < bytes.length; index += 4) {
+          var codePoint = littleEndian
+            ? bytes[index] | (bytes[index + 1] << 8) | (bytes[index + 2] << 16) | (bytes[index + 3] << 24)
+            : (bytes[index] << 24) | (bytes[index + 1] << 16) | (bytes[index + 2] << 8) | bytes[index + 3];
+          codePoint >>>= 0;
+          if (codePoint <= 0x10FFFF && !(codePoint >= 0xD800 && codePoint <= 0xDFFF)) {
+            if (codePoint <= 0xFFFF) output += String.fromCharCode(codePoint);
+            else {
+              codePoint -= 0x10000;
+              output += String.fromCharCode(0xD800 + (codePoint >> 10), 0xDC00 + (codePoint & 0x3FF));
+            }
+          }
+        }
+        return output;
+      }
+
+      function decodePlainText(arrayBuffer) {
+        var bytes = new Uint8Array(arrayBuffer);
+        if (bytes.length >= 4 &&
+            bytes[0] === 0x00 && bytes[1] === 0x00 && bytes[2] === 0xFE && bytes[3] === 0xFF) {
+          return decodeUtf32(bytes, 4, false);
+        }
+        if (bytes.length >= 4 &&
+            bytes[0] === 0xFF && bytes[1] === 0xFE && bytes[2] === 0x00 && bytes[3] === 0x00) {
+          return decodeUtf32(bytes, 4, true);
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+          return new TextDecoder("utf-16be").decode(bytes.slice(2));
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+          return new TextDecoder("utf-16le").decode(bytes.slice(2));
+        }
+
+        var evenNulls = 0;
+        var oddNulls = 0;
+        var samples = Math.min(bytes.length - (bytes.length % 2), 2000);
+        for (var index = 0; index < samples; index += 2) {
+          if (bytes[index] === 0) evenNulls += 1;
+          if (bytes[index + 1] === 0) oddNulls += 1;
+        }
+        if (evenNulls > oddNulls * 3 && evenNulls > 20) {
+          return new TextDecoder("utf-16be").decode(bytes);
+        }
+        if (oddNulls > evenNulls * 3 && oddNulls > 20) {
+          return new TextDecoder("utf-16le").decode(bytes);
+        }
+
+        try {
+          return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        } catch (error) {
+          if (typeof TextDecoder === "function") {
+            try {
+              return new TextDecoder("windows-1256").decode(bytes);
+            } catch (encodingError) {}
+          }
+          return new TextDecoder("utf-8").decode(bytes);
+        }
+      }
+
+      function loadFile(file) {
+        if (!file) return;
+        var extension = file.name.split(".").pop().toLowerCase();
+        if (allowedExtensions.indexOf(extension) === -1) {
+          setStatus("That file type is not supported. Choose TXT, PDF, DOCX, or EPUB.", true);
+          return;
+        }
+        setStatus("Opening " + file.name + "…", false);
+        Promise.resolve().then(function () {
+          if (extension === "txt") return file.arrayBuffer().then(function (buffer) {
+            return plainTextBlocks(decodePlainText(buffer));
+          });
+          if (extension === "pdf") return parsePdf(file);
+          if (extension === "docx") return parseDocx(file);
+          return parseEpub(file);
+        }).then(function (blocks) {
+          setStatus("", false);
+          showReader(file, blocks);
+        }).catch(function (error) {
+          console.error("Could not read the selected file:", error);
+          var message = error && error.message ? error.message : "The file could not be opened. Please try another copy.";
+          setStatus(message, true);
+          if (readerShell.classList.contains("visible")) showToast(message);
+        });
+      }
+
+      function updateProgress() {
+        if (!readerShell.classList.contains("visible")) {
+          progressFill.style.width = "0%";
+          return;
+        }
+        var available = document.documentElement.scrollHeight - window.innerHeight;
+        var fraction = available <= 0 ? 1 : Math.max(0, Math.min(1, window.scrollY / available));
+        var percent = Math.round(fraction * 100);
+        progressFill.style.width = percent + "%";
+        readingPosition.textContent = percent + "%";
+        readerHeader.classList.toggle("scrolled", window.scrollY > 8);
+      }
+
+      fileInput.addEventListener("change", function (event) {
+        loadFile(event.target.files && event.target.files[0]);
+      });
+
+      ["dragenter", "dragover"].forEach(function (name) {
+        dropzone.addEventListener(name, function (event) {
+          event.preventDefault();
+          dropzone.classList.add("drag-over");
+        });
+      });
+      ["dragleave", "drop"].forEach(function (name) {
+        dropzone.addEventListener(name, function (event) {
+          event.preventDefault();
+          dropzone.classList.remove("drag-over");
+        });
+      });
+      dropzone.addEventListener("drop", function (event) {
+        loadFile(event.dataTransfer && event.dataTransfer.files[0]);
+      });
+
+      document.addEventListener("dragover", function (event) { event.preventDefault(); });
+      document.addEventListener("drop", function (event) {
+        if (!dropzone.contains(event.target)) {
+          event.preventDefault();
+          loadFile(event.dataTransfer && event.dataTransfer.files[0]);
+        }
+      });
+
+      dockToggle.addEventListener("click", function () {
+        var isOpen = dock.classList.toggle("open");
+        dockToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        dockToggle.setAttribute("aria-label", isOpen ? "Close reader controls" : "Open reader controls");
+        dock.setAttribute("aria-hidden", isOpen ? "false" : "true");
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && dock.classList.contains("open")) {
+          dock.classList.remove("open");
+          dockToggle.setAttribute("aria-expanded", "false");
+          dockToggle.setAttribute("aria-label", "Open reader controls");
+          dock.setAttribute("aria-hidden", "true");
+          dockToggle.focus();
+        }
+      });
+
+      document.querySelectorAll(".theme-swatch").forEach(function (button) {
+        button.addEventListener("click", function () { applyTheme(button.getAttribute("data-theme")); });
+      });
+      document.getElementById("dockNewFile").addEventListener("click", openPicker);
+      document.getElementById("headerNewFile").addEventListener("click", openPicker);
+
+      installClose.addEventListener("click", function () {
+        installDismissed = true;
+        try {
+          sessionStorage.setItem("still-install-dismissed", "1");
+        } catch (error) {}
+        hideInstallBanner();
+      });
+
+      installButton.addEventListener("click", function () {
+        if (installPrompt) {
+          installPrompt.prompt();
+          installPrompt.userChoice.then(function (choice) {
+            if (choice.outcome === "accepted") {
+              try {
+                localStorage.setItem("still-app-installed", "1");
+              } catch (error) {}
+            }
+            installPrompt = null;
+            hideInstallBanner();
+          });
+          return;
+        }
+
+        showToast("من قائمة المتصفح اختر Add to Home Screen أو Install app.");
+      });
+
+      window.addEventListener("beforeinstallprompt", function (event) {
+        event.preventDefault();
+        installPrompt = event;
+      });
+
+      window.addEventListener("appinstalled", function () {
+        try {
+          localStorage.setItem("still-app-installed", "1");
+        } catch (error) {}
+        hideInstallBanner();
+      });
+
+      window.setTimeout(showInstallBanner, 2000);
+      window.addEventListener("scroll", updateProgress, { passive: true });
+      window.addEventListener("resize", updateProgress);
+
+      applyTheme(savedValue("still-theme", "burgundy"));
+      initAnalytics();
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js").catch(function (error) {
+            console.error("Could not register the app worker:", error);
+          });
+        });
+      }
+    }());
+  </script>
+</body>
+</html>
