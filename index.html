@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#2C0E18">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Still">
+  <meta name="apple-mobile-web-app-title" content="Rewaya">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="still-app-icon-192.png">
   <link rel="apple-touch-icon" href="still-app-icon-192.png">
-  <title>Still — a quiet reader</title>
+  <title>Rewaya — a quiet reader</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700&family=EB+Garamond:wght@400;500;600;700&family=Literata:wght@400;500;600;700&family=Lora:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: dark;
@@ -26,11 +26,12 @@
       --line: rgba(243, 229, 216, .14);
       --shadow: 0 18px 50px rgba(0, 0, 0, .28);
       --reader-size: 21px;
+      --reader-font: "Amiri";
       --reader-width: 760px;
       --progress: #D7A77B;
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     html {
       min-height: 100%;
@@ -72,9 +73,7 @@
       display: grid;
       place-items: center;
       padding: 40px 22px;
-      background:
-        radial-gradient(ellipse at 50% 35%, rgba(119, 53, 65, .25), transparent 58%),
-        var(--paper);
+      background: var(--paper);
     }
     .landing[hidden] { display: none; }
 
@@ -192,6 +191,14 @@
     }
 
     .reader-header.scrolled { border-color: var(--line); }
+    .reader-status {
+      width: min(var(--reader-width), 100%);
+      margin: 18px auto 0;
+      padding: 0 28px;
+      color: var(--muted);
+      font: 12px/1.5 "Lora", Georgia, serif;
+    }
+    .reader-status:empty { display: none; }
     .file-label {
       overflow: hidden;
       color: var(--muted);
@@ -217,10 +224,14 @@
       margin: 0 auto;
       padding: clamp(42px, 8vh, 82px) 28px 100px;
       font-size: var(--reader-size);
+      font-family: var(--reader-font), Georgia, serif;
       line-height: 1.9;
       overflow-wrap: anywhere;
       transition: font-size .2s ease;
     }
+    .document[data-align="right"] { direction: rtl; text-align: right; }
+    .document[data-align="left"] { direction: ltr; text-align: left; }
+    .document[data-align="center"] { direction: rtl; text-align: center; }
 
     .document.pdf-document {
       width: min(960px, 100%);
@@ -270,11 +281,11 @@
     }
     .document a { color: var(--accent); }
     .document img, .document table { max-width: 100%; }
-    .document[lang="ar"], .document .arabic { font-family: "Amiri", Georgia, serif; }
-    .document :lang(ar) { font-family: "Amiri", Georgia, serif; }
+    .document[lang="ar"], .document .arabic { font-family: var(--reader-font), Georgia, serif; }
+    .document :lang(ar) { font-family: var(--reader-font), Georgia, serif; }
     .document .arabic,
     .document [dir="rtl"] {
-      font-family: "Amiri", Georgia, serif;
+      font-family: var(--reader-font), Georgia, serif;
       font-feature-settings: "liga" 1, "calt" 1, "kern" 1;
       text-rendering: optimizeLegibility;
       word-break: normal;
@@ -293,7 +304,7 @@
     .fab {
       position: fixed;
       z-index: 12;
-      right: max(22px, env(safe-area-inset-right));
+      right: max(47px, calc(env(safe-area-inset-right) + 25px));
       bottom: max(22px, env(safe-area-inset-bottom));
       width: 50px;
       height: 50px;
@@ -310,39 +321,117 @@
       transition: opacity .2s ease, transform .25s ease, background-color .35s ease;
     }
     .fab:hover, .fab[aria-expanded="true"] { opacity: .95; }
-    .fab[aria-expanded="true"] { transform: rotate(45deg); }
+    .fab[aria-expanded="true"] {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 16%, var(--paper));
+      color: var(--accent);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent), var(--shadow);
+      transform: scale(1.05);
+    }
     .fab svg { width: 19px; height: 19px; }
+    .fab svg { transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
+    .fab[aria-expanded="true"] svg { transform: rotate(45deg) scale(.9); }
 
     .dock {
       position: fixed;
       z-index: 11;
-      right: max(22px, env(safe-area-inset-right));
-      bottom: calc(max(22px, env(safe-area-inset-bottom)) + 62px);
+      right: max(42px, calc(env(safe-area-inset-right) + 24px));
+      bottom: calc(max(22px, env(safe-area-inset-bottom)) + 68px);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 15px;
-      padding: 17px 12px;
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      background: color-mix(in srgb, var(--paper) 82%, transparent);
+      gap: 8px;
+      width: 60px;
+      max-height: min(92vh, 620px);
+      padding: 18px 7px;
+      overflow: hidden;
+      overscroll-behavior: none;
+      border: 1px solid color-mix(in srgb, var(--ink) 17%, transparent);
+      border-radius: 34px;
+      background: color-mix(in srgb, var(--paper) 78%, transparent);
       box-shadow: var(--shadow);
       opacity: 0;
       pointer-events: none;
       transform: translateY(10px) scale(.96);
       transform-origin: bottom right;
-      backdrop-filter: blur(18px);
+      backdrop-filter: blur(22px);
       transition: opacity .2s ease, transform .2s ease, background-color .35s ease;
     }
     .dock.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
-    .dock-divider { width: 26px; height: 1px; background: var(--line); }
+    .dock-divider { flex: 0 0 1px; width: 34px; height: 1px; background: var(--line); }
 
-    .theme-list { display: flex; flex-direction: column; gap: 13px; }
+    .reader-tools { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .size-controls, .font-controls { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+    .align-controls { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    .reader-control {
+      width: 29px;
+      min-width: 29px;
+      height: 29px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      font: 17px/1 "Lora", Georgia, serif;
+      opacity: .8;
+      transition: opacity .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
+    }
+    .reader-control:hover, .reader-control[aria-pressed="true"] {
+      border-color: var(--line);
+      background: var(--surface-strong);
+      opacity: 1;
+    }
+    .reader-control:hover { transform: scale(1.05); }
+    .size-indicator { color: var(--ink); font: 20px/1 "Lora", Georgia, serif; opacity: .9; }
+    .font-indicator {
+      width: 100%;
+      min-width: 0;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--surface);
+      color: var(--accent);
+      font: 9px/1 "Lora", Georgia, serif;
+    }
+    .reader-tools .dock-divider { width: 25px; }
+    .font-controls { gap: 2px; }
+    .font-controls .reader-control, .align-controls .reader-control {
+      width: 23px;
+      min-width: 23px;
+      height: 20px;
+      font-size: 0;
+    }
+    .font-controls svg, .align-controls svg { width: 13px; height: 13px; }
+    .align-controls .alignment-indicator {
+      width: 32px;
+      min-width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border-color: var(--line);
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--accent);
+    }
+    .alignment-indicator[data-align="center"] { border-color: var(--accent); }
+    .reader-control:focus-visible, .dock-button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .theme-list { display: flex; flex-direction: column; gap: 15px; }
     .theme-swatch {
       position: relative;
       isolation: isolate;
-      width: 27px;
-      height: 27px;
+      width: 33px;
+      height: 33px;
       padding: 0;
       border: 0;
       border-radius: 50%;
@@ -377,20 +466,27 @@
     .theme-swatch[data-theme="navy"] { background: linear-gradient(135deg, #0F172A 0 38%, #707E9B 45% 55%, #E2E8F0 62% 100%); }
 
     .dock-button {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       display: grid;
       place-items: center;
       padding: 0;
-      border: 0;
-      border-radius: 9px;
-      background: transparent;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--surface);
       color: var(--ink);
       cursor: pointer;
       opacity: .82;
       transition: opacity .18s ease, background .18s ease, transform .18s ease;
     }
-    .dock-button:hover { background: var(--surface-strong); opacity: 1; transform: scale(1.05); }
+    .dock-button:hover {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--paper);
+      opacity: 1;
+      transform: scale(1.06);
+      box-shadow: 0 0 15px color-mix(in srgb, var(--accent) 25%, transparent);
+    }
     .dock-button svg { width: 19px; height: 19px; }
 
     .toast {
@@ -463,6 +559,8 @@
       .install-banner { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 9px; }
       .install-icon { width: 46px; height: 46px; border-radius: 11px; }
       .install-button { padding: 8px 9px; }
+      .install-banner { top: max(12px, env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -18px); }
+      .install-banner.visible { transform: translate(-50%, 0); }
     }
 
     body[data-theme="emerald"] {
@@ -488,8 +586,8 @@
       .reader-header { min-height: 54px; padding: 8px 18px; }
       .document { padding: 38px 23px 86px; line-height: 1.85; }
       .reading-position { display: none; }
-      .fab { width: 48px; height: 48px; }
-      .dock { right: 20px; }
+      .fab { right: max(38px, calc(env(safe-area-inset-right) + 26px)); width: 48px; height: 48px; }
+      .dock { right: max(34px, calc(env(safe-area-inset-right) + 22px)); width: 58px; max-height: 92vh; padding-right: 7px; padding-left: 7px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -521,7 +619,7 @@
           </svg>
         </div>
         <p class="eyebrow">A quiet place to read</p>
-        <h1 id="welcomeTitle">Still.</h1>
+        <h1 id="welcomeTitle">Rewaya.</h1>
         <p class="intro">Bring a book or document. Leave the noise behind.</p>
 
         <label class="dropzone" id="dropzone" for="fileInput">
@@ -547,28 +645,69 @@
           <button class="text-button" type="button" id="headerNewFile">Open another</button>
         </div>
       </header>
+      <p class="reader-status" id="readerStatus" role="status" aria-live="polite"></p>
       <article class="document" id="document" aria-live="polite"></article>
     </section>
   </main>
 
-  <aside class="dock" id="dock" aria-label="Reader controls" aria-hidden="true">
+  <aside class="dock open" id="dock" aria-label="Reader controls" aria-hidden="false">
+    <div class="reader-tools" aria-label="Text settings">
+      <div class="size-controls" role="group" aria-label="Text size">
+        <button class="reader-control" id="decreaseText" type="button" aria-label="Decrease text size" title="Decrease text size">−</button>
+        <span class="size-indicator" aria-hidden="true">A</span>
+        <button class="reader-control" id="increaseText" type="button" aria-label="Increase text size" title="Increase text size">+</button>
+      </div>
+      <div class="dock-divider" aria-hidden="true"></div>
+      <div class="font-controls" role="group" aria-label="Font style">
+        <button class="reader-control" id="previousFont" type="button" aria-label="Previous font" title="Previous font">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m5 12 5-5 5 5"></path>
+          </svg>
+        </button>
+        <span class="font-indicator" id="fontIndicator" aria-live="polite">Serif</span>
+        <button class="reader-control" id="nextFont" type="button" aria-label="Next font" title="Next font">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m5 8 5 5 5-5"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="dock-divider" aria-hidden="true"></div>
+      <div class="align-controls" role="group" aria-label="Text alignment">
+        <button class="reader-control" id="previousAlignment" type="button" aria-label="Previous alignment" title="Previous alignment">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m5 12 5-5 5 5"></path>
+          </svg>
+        </button>
+        <span class="alignment-indicator" id="alignmentIndicator" role="img" aria-live="polite" aria-label="Right aligned" title="Right aligned">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4h12M7 8h9M4 12h12M9 16h7"></path>
+          </svg>
+        </span>
+        <button class="reader-control" id="nextAlignment" type="button" aria-label="Next alignment" title="Next alignment">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m5 8 5 5 5-5"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="dock-divider" aria-hidden="true"></div>
     <div class="theme-list" role="group" aria-label="Color theme">
       <button class="theme-swatch" type="button" data-theme="burgundy" aria-label="Burgundy Night" aria-pressed="true"></button>
       <button class="theme-swatch" type="button" data-theme="emerald" aria-label="Emerald Forest" aria-pressed="false"></button>
       <button class="theme-swatch" type="button" data-theme="navy" aria-label="Midnight Navy" aria-pressed="false"></button>
     </div>
     <div class="dock-divider" aria-hidden="true"></div>
-    <button class="dock-button" id="dockNewFile" type="button" aria-label="Open a new file" title="Open a new file">
+    <button class="dock-button" id="dockNewFile" type="button" aria-label="Open another book" title="Open another book">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
         <path d="M12 5v14M5 12h14"></path>
       </svg>
     </button>
   </aside>
 
-  <aside class="install-banner" id="installBanner" aria-label="Install Still" role="dialog" aria-live="polite" hidden>
+  <aside class="install-banner" id="installBanner" aria-label="Install Rewaya" role="dialog" aria-live="polite" hidden>
     <img class="install-icon" src="still-app-icon-192.png" alt="" width="54" height="54">
     <div class="install-copy">
-      <strong>إضافة Still إلى الشاشة الرئيسية</strong>
+      <strong>إضافة Rewaya إلى الشاشة الرئيسية</strong>
       <span>قِراءة هادئة أسرع ومن دون إعلانات المتصفح</span>
     </div>
     <div class="install-actions">
@@ -577,7 +716,7 @@
     </div>
   </aside>
 
-  <button class="fab" id="dockToggle" type="button" aria-label="Open reader controls" aria-expanded="false" aria-controls="dock">
+  <button class="fab" id="dockToggle" type="button" aria-label="Close reader controls" aria-expanded="true" aria-controls="dock">
     <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
       <rect x="2" y="2" width="6" height="6" rx="1.2"></rect>
       <rect x="12" y="2" width="6" height="6" rx="1.2"></rect>
@@ -610,6 +749,7 @@
       var documentView = document.getElementById("document");
       var fileLabel = document.getElementById("fileLabel");
       var progressFill = document.getElementById("progressFill");
+      var readerStatus = document.getElementById("readerStatus");
       var readingPosition = document.getElementById("readingPosition");
       var readerHeader = document.getElementById("readerHeader");
       var dock = document.getElementById("dock");
@@ -621,7 +761,34 @@
       var installClose = document.getElementById("installClose");
       var installPrompt = null;
       var installDismissed = false;
+      var initialDockOpen = !window.matchMedia("(max-width: 760px)").matches;
+      dock.classList.toggle("open", initialDockOpen);
+      dock.setAttribute("aria-hidden", initialDockOpen ? "false" : "true");
+      dockToggle.setAttribute("aria-expanded", initialDockOpen ? "true" : "false");
+      dockToggle.setAttribute("aria-label", initialDockOpen ? "Close reader controls" : "Open reader controls");
       var allowedExtensions = ["txt", "pdf", "docx", "epub"];
+      var readerFonts = [
+        { name: "Amiri", label: "Amiri", category: "Serif", family: '"Amiri", Georgia, serif' },
+        { name: "Noto Naskh Arabic", label: "Noto Naskh Arabic", category: "Serif", family: '"Noto Naskh Arabic", Amiri, serif' },
+        { name: "Scheherazade New", label: "Scheherazade New", category: "Serif", family: '"Scheherazade New", Amiri, serif' },
+        { name: "Tajawal", label: "Tajawal", category: "Sans Serif", family: '"Tajawal", Amiri, sans-serif' },
+        { name: "Cairo", label: "Cairo", category: "Sans Serif", family: '"Cairo", Amiri, sans-serif' },
+        { name: "EB Garamond", label: "EB Garamond", category: "Serif", family: '"EB Garamond", Georgia, serif' },
+        { name: "Bookerly", label: "Bookerly", category: "Serif", family: '"Bookerly", Literata, Georgia, serif' },
+        { name: "Georgia", label: "Georgia", category: "Serif", family: 'Georgia, "Palatino Linotype", serif' },
+        { name: "Palatino", label: "Palatino", category: "Serif", family: '"Palatino Linotype", Palatino, Georgia, serif' }
+      ];
+      var alignmentPaths = {
+        right: "M4 4h12M7 8h9M4 12h12M9 16h7",
+        center: "M4 4h12M6 8h8M4 12h12M6 16h8",
+        left: "M4 4h12M4 8h9M4 12h12M4 16h7"
+      };
+      var alignmentLabels = { right: "Right aligned", center: "Centered", left: "Left aligned" };
+      var alignments = ["right", "center", "left"];
+      var renderSequence = 0;
+      var readerContinueLoading = null;
+      var readerBatchBusy = false;
+      var readerBatchScheduled = false;
       var blockTags = "p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,dt,dd,figcaption,td,th";
       var analytics = window.STILL_ANALYTICS || {};
 
@@ -699,6 +866,65 @@
         saveValue("still-theme", theme);
       }
 
+      function applyReaderSettings() {
+        var size = Number(savedValue("still-size", "21"));
+        if (!Number.isFinite(size)) size = 21;
+        size = Math.max(16, Math.min(36, size));
+        document.documentElement.style.setProperty("--reader-size", size + "px");
+
+        var fontIndex = Number(savedValue("still-font", "0"));
+        if (!Number.isFinite(fontIndex)) fontIndex = 0;
+        fontIndex = ((fontIndex % readerFonts.length) + readerFonts.length) % readerFonts.length;
+        var font = readerFonts[fontIndex];
+        document.documentElement.style.setProperty("--reader-font", font.family);
+        var fontIndicator = document.getElementById("fontIndicator");
+        fontIndicator.textContent = font.category;
+        fontIndicator.style.fontFamily = font.family;
+        fontIndicator.title = font.label + " · " + font.category;
+        fontIndicator.setAttribute("aria-label", "Current font: " + font.label + ", " + font.category);
+
+        var alignment = savedValue("still-align", "right");
+        if (alignments.indexOf(alignment) === -1) alignment = "right";
+        var alignmentIndicator = document.getElementById("alignmentIndicator");
+        alignmentIndicator.setAttribute("aria-label", alignmentLabels[alignment]);
+        alignmentIndicator.title = alignmentLabels[alignment];
+        alignmentIndicator.dataset.align = alignment;
+        alignmentIndicator.querySelector("path").setAttribute("d", alignmentPaths[alignment]);
+        if (documentView) {
+          documentView.dataset.align = alignment;
+          var direction = alignment === "left" ? "ltr" : "rtl";
+          documentView.dir = direction;
+          documentView.querySelectorAll(blockTags).forEach(function (block) {
+            block.dir = direction;
+          });
+        }
+      }
+
+      function changeReaderSize(amount) {
+        var size = Number(savedValue("still-size", "21"));
+        if (!Number.isFinite(size)) size = 21;
+        size = Math.max(16, Math.min(36, size + amount));
+        saveValue("still-size", String(size));
+        applyReaderSettings();
+      }
+
+      function changeReaderFont(amount) {
+        var index = Number(savedValue("still-font", "0"));
+        if (!Number.isFinite(index)) index = 0;
+        index = ((index + amount) % readerFonts.length + readerFonts.length) % readerFonts.length;
+        saveValue("still-font", String(index));
+        applyReaderSettings();
+      }
+
+      function changeReaderAlignment(amount) {
+        var current = savedValue("still-align", "right");
+        var index = alignments.indexOf(current);
+        if (index === -1) index = 0;
+        index = (index + amount + alignments.length) % alignments.length;
+        saveValue("still-align", alignments[index]);
+        applyReaderSettings();
+      }
+
       function showToast(message) {
         toast.textContent = message;
         toast.classList.add("visible");
@@ -706,9 +932,27 @@
         toastTimer = window.setTimeout(function () { toast.classList.remove("visible"); }, 2600);
       }
 
+      function setDockOpen(isOpen) {
+        dock.classList.toggle("open", isOpen);
+        dockToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        dockToggle.setAttribute("aria-label", isOpen ? "Close reader controls" : "Open reader controls");
+        dock.setAttribute("aria-hidden", isOpen ? "false" : "true");
+      }
+
       function setStatus(message, isError) {
         status.textContent = message || "";
         status.classList.toggle("error", Boolean(isError));
+      }
+
+      function scheduleReaderBatch() {
+        if (!readerContinueLoading || readerBatchBusy || readerBatchScheduled) return;
+        var sequence = renderSequence;
+        readerBatchScheduled = true;
+        window.requestAnimationFrame(function () {
+          if (sequence !== renderSequence) return;
+          readerBatchScheduled = false;
+          if (readerContinueLoading) readerContinueLoading();
+        });
       }
 
       function openPicker() {
@@ -718,24 +962,56 @@
 
       function showReader(file, blocks) {
         hideInstallBanner();
+        var sequence = ++renderSequence;
+        readerContinueLoading = null;
+        readerBatchBusy = false;
+        readerBatchScheduled = false;
         documentView.replaceChildren();
-        documentView.dir = "auto";
+        var alignment = savedValue("still-align", "right");
+        documentView.dataset.align = alignment;
+        documentView.dir = alignment === "left" ? "ltr" : "rtl";
         documentView.classList.remove("pdf-document");
         if (!blocks.length) {
           var empty = document.createElement("p");
           empty.className = "empty-document";
           empty.textContent = "This file did not contain readable text.";
           documentView.appendChild(empty);
+          readerStatus.textContent = "";
         } else {
-          blocks.forEach(function (block) {
-            var element = document.createElement(block.tag || "p");
-            element.dir = "auto";
-            element.style.unicodeBidi = "plaintext";
-            if (block.lang) element.lang = block.lang;
-            element.textContent = block.text;
-            if (/[\u0590-\u08FF]/.test(block.text)) element.classList.add("arabic");
-            documentView.appendChild(element);
-          });
+          readerStatus.textContent = "Preparing your book…";
+          var index = 0;
+          function appendBatch() {
+            if (sequence !== renderSequence || readerBatchBusy) return;
+            readerBatchBusy = true;
+            var fragment = document.createDocumentFragment();
+            var end = Math.min(index + 250, blocks.length);
+            while (index < end) {
+              var block = blocks[index];
+              var element = document.createElement(block.tag || "p");
+              element.dir = alignment === "left" ? "ltr" : "rtl";
+              element.style.unicodeBidi = "plaintext";
+              if (block.lang) element.lang = block.lang;
+              element.textContent = block.text;
+              if (/[\u0590-\u08FF]/.test(block.text)) element.classList.add("arabic");
+              fragment.appendChild(element);
+              index += 1;
+            }
+            documentView.appendChild(fragment);
+            readerBatchBusy = false;
+            readerStatus.textContent = index < blocks.length
+              ? "Loading as you read… " + Math.round(index / blocks.length * 100) + "%"
+              : "";
+            if (index >= blocks.length) readerContinueLoading = null;
+            updateProgress();
+            if (index < blocks.length) {
+              readerContinueLoading = appendBatch;
+              if (document.documentElement.scrollHeight - window.scrollY - window.innerHeight < window.innerHeight * 1.5) {
+                scheduleReaderBatch();
+              }
+            }
+          }
+          readerContinueLoading = appendBatch;
+          scheduleReaderBatch();
         }
         fileLabel.textContent = file.name;
         fileLabel.title = file.name;
@@ -748,10 +1024,23 @@
       }
 
       function plainTextBlocks(text) {
-        return cleanText(text).replace(/\r\n?/g, "\n").split(/\n+/).map(function (line) {
-          return line.trim();
-        }).filter(Boolean).map(function (line) {
-          return { tag: "p", text: line };
+        var blocks = [];
+        var position = 0;
+        return new Promise(function (resolve) {
+          function processLines() {
+            var processed = 0;
+            while (position < text.length && processed < 2000) {
+              var newline = text.indexOf("\n", position);
+              var end = newline === -1 ? text.length : newline;
+              var line = cleanText(text.slice(position, end).trim());
+              if (line) blocks.push({ tag: "p", text: line });
+              position = newline === -1 ? text.length : newline + 1;
+              processed += 1;
+            }
+            if (position < text.length) window.setTimeout(processLines, 0);
+            else resolve(blocks);
+          }
+          processLines();
         });
       }
 
@@ -920,12 +1209,15 @@
           for (var pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
             (function (number) {
               chain = chain.then(function () {
-                return pdf.getPage(number).then(function (page) {
-                  return page.getTextContent({
-                    normalizeWhitespace: false,
-                    disableCombineTextItems: false
-                  }).then(function (content) {
-                    allBlocks = allBlocks.concat(extractPdfLines(content.items));
+                setStatus("Reading PDF text — page " + number + " of " + pdf.numPages + "…", false);
+                return new Promise(function (resolve) { window.setTimeout(resolve, 0); }).then(function () {
+                  return pdf.getPage(number).then(function (page) {
+                    return page.getTextContent({
+                      normalizeWhitespace: false,
+                      disableCombineTextItems: false
+                    }).then(function (content) {
+                      allBlocks = allBlocks.concat(extractPdfLines(content.items));
+                    });
                   });
                 });
               });
@@ -1063,6 +1355,40 @@
         }
       }
 
+      function decodePlainTextInWorker(buffer) {
+        if (typeof Worker !== "function" || buffer.byteLength < 2 * 1024 * 1024) {
+          return Promise.resolve(decodePlainText(buffer));
+        }
+        var workerSource = decodeUtf32.toString() + "\n" + decodePlainText.toString() +
+          "\nself.onmessage=function(event){try{self.postMessage({text:decodePlainText(event.data)});" +
+          "}catch(error){self.postMessage({error:error.message||'The text file could not be decoded.'});}};";
+        var workerUrl = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
+        return new Promise(function (resolve, reject) {
+          var worker;
+          try {
+            worker = new Worker(workerUrl);
+          } catch (error) {
+            URL.revokeObjectURL(workerUrl);
+            resolve(decodePlainText(buffer));
+            return;
+          }
+          function finish() {
+            worker.terminate();
+            URL.revokeObjectURL(workerUrl);
+          }
+          worker.onmessage = function (event) {
+            finish();
+            if (event.data && event.data.error) reject(new Error(event.data.error));
+            else resolve(event.data.text);
+          };
+          worker.onerror = function () {
+            finish();
+            reject(new Error("The large text file could not be decoded."));
+          };
+          worker.postMessage(buffer, [buffer]);
+        });
+      }
+
       function loadFile(file) {
         if (!file) return;
         var extension = file.name.split(".").pop().toLowerCase();
@@ -1073,7 +1399,7 @@
         setStatus("Opening " + file.name + "…", false);
         Promise.resolve().then(function () {
           if (extension === "txt") return file.arrayBuffer().then(function (buffer) {
-            return plainTextBlocks(decodePlainText(buffer));
+            return decodePlainTextInWorker(buffer).then(plainTextBlocks);
           });
           if (extension === "pdf") return parsePdf(file);
           if (extension === "docx") return parseDocx(file);
@@ -1100,6 +1426,10 @@
         progressFill.style.width = percent + "%";
         readingPosition.textContent = percent + "%";
         readerHeader.classList.toggle("scrolled", window.scrollY > 8);
+        if (readerContinueLoading && !readerBatchBusy &&
+            document.documentElement.scrollHeight - window.scrollY - window.innerHeight < window.innerHeight * 1.5) {
+          scheduleReaderBatch();
+        }
       }
 
       fileInput.addEventListener("change", function (event) {
@@ -1131,17 +1461,11 @@
       });
 
       dockToggle.addEventListener("click", function () {
-        var isOpen = dock.classList.toggle("open");
-        dockToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
-        dockToggle.setAttribute("aria-label", isOpen ? "Close reader controls" : "Open reader controls");
-        dock.setAttribute("aria-hidden", isOpen ? "false" : "true");
+        setDockOpen(!dock.classList.contains("open"));
       });
       document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && dock.classList.contains("open")) {
-          dock.classList.remove("open");
-          dockToggle.setAttribute("aria-expanded", "false");
-          dockToggle.setAttribute("aria-label", "Open reader controls");
-          dock.setAttribute("aria-hidden", "true");
+          setDockOpen(false);
           dockToggle.focus();
         }
       });
@@ -1149,6 +1473,12 @@
       document.querySelectorAll(".theme-swatch").forEach(function (button) {
         button.addEventListener("click", function () { applyTheme(button.getAttribute("data-theme")); });
       });
+      document.getElementById("decreaseText").addEventListener("click", function () { changeReaderSize(-2); });
+      document.getElementById("increaseText").addEventListener("click", function () { changeReaderSize(2); });
+      document.getElementById("previousFont").addEventListener("click", function () { changeReaderFont(-1); });
+      document.getElementById("nextFont").addEventListener("click", function () { changeReaderFont(1); });
+      document.getElementById("previousAlignment").addEventListener("click", function () { changeReaderAlignment(-1); });
+      document.getElementById("nextAlignment").addEventListener("click", function () { changeReaderAlignment(1); });
       document.getElementById("dockNewFile").addEventListener("click", openPicker);
       document.getElementById("headerNewFile").addEventListener("click", openPicker);
 
@@ -1195,6 +1525,7 @@
       window.addEventListener("resize", updateProgress);
 
       applyTheme(savedValue("still-theme", "burgundy"));
+      applyReaderSettings();
       initAnalytics();
 
       if ("serviceWorker" in navigator) {
