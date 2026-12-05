@@ -1,7 +1,7 @@
 {
-  "name": "Still - Quiet Reader",
-  "short_name": "Still",
-  "description": "A calm, private reading experience for TXT, PDF, DOCX and EPUB files.",
+  "name": "Rewaya - Quiet Reader",
+  "short_name": "Rewaya",
+  "description": "Rewaya is a calm, private reading experience for TXT, PDF, DOCX and EPUB files.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
